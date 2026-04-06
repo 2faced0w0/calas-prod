@@ -1,0 +1,440 @@
+<html>
+    <head>
+        <meta charset="utf-8">
+        
+            <script>function neighbourhoodHighlight(params) {
+  // console.log("in nieghbourhoodhighlight");
+  allNodes = nodes.get({ returnType: "Object" });
+  // originalNodes = JSON.parse(JSON.stringify(allNodes));
+  // if something is selected:
+  if (params.nodes.length > 0) {
+    highlightActive = true;
+    var i, j;
+    var selectedNode = params.nodes[0];
+    var degrees = 2;
+
+    // mark all nodes as hard to read.
+    for (let nodeId in allNodes) {
+      // nodeColors[nodeId] = allNodes[nodeId].color;
+      allNodes[nodeId].color = "rgba(200,200,200,0.5)";
+      if (allNodes[nodeId].hiddenLabel === undefined) {
+        allNodes[nodeId].hiddenLabel = allNodes[nodeId].label;
+        allNodes[nodeId].label = undefined;
+      }
+    }
+    var connectedNodes = network.getConnectedNodes(selectedNode);
+    var allConnectedNodes = [];
+
+    // get the second degree nodes
+    for (i = 1; i < degrees; i++) {
+      for (j = 0; j < connectedNodes.length; j++) {
+        allConnectedNodes = allConnectedNodes.concat(
+          network.getConnectedNodes(connectedNodes[j])
+        );
+      }
+    }
+
+    // all second degree nodes get a different color and their label back
+    for (i = 0; i < allConnectedNodes.length; i++) {
+      // allNodes[allConnectedNodes[i]].color = "pink";
+      allNodes[allConnectedNodes[i]].color = "rgba(150,150,150,0.75)";
+      if (allNodes[allConnectedNodes[i]].hiddenLabel !== undefined) {
+        allNodes[allConnectedNodes[i]].label =
+          allNodes[allConnectedNodes[i]].hiddenLabel;
+        allNodes[allConnectedNodes[i]].hiddenLabel = undefined;
+      }
+    }
+
+    // all first degree nodes get their own color and their label back
+    for (i = 0; i < connectedNodes.length; i++) {
+      // allNodes[connectedNodes[i]].color = undefined;
+      allNodes[connectedNodes[i]].color = nodeColors[connectedNodes[i]];
+      if (allNodes[connectedNodes[i]].hiddenLabel !== undefined) {
+        allNodes[connectedNodes[i]].label =
+          allNodes[connectedNodes[i]].hiddenLabel;
+        allNodes[connectedNodes[i]].hiddenLabel = undefined;
+      }
+    }
+
+    // the main node gets its own color and its label back.
+    // allNodes[selectedNode].color = undefined;
+    allNodes[selectedNode].color = nodeColors[selectedNode];
+    if (allNodes[selectedNode].hiddenLabel !== undefined) {
+      allNodes[selectedNode].label = allNodes[selectedNode].hiddenLabel;
+      allNodes[selectedNode].hiddenLabel = undefined;
+    }
+  } else if (highlightActive === true) {
+    // console.log("highlightActive was true");
+    // reset all nodes
+    for (let nodeId in allNodes) {
+      // allNodes[nodeId].color = "purple";
+      allNodes[nodeId].color = nodeColors[nodeId];
+      // delete allNodes[nodeId].color;
+      if (allNodes[nodeId].hiddenLabel !== undefined) {
+        allNodes[nodeId].label = allNodes[nodeId].hiddenLabel;
+        allNodes[nodeId].hiddenLabel = undefined;
+      }
+    }
+    highlightActive = false;
+  }
+
+  // transform the object into an array
+  var updateArray = [];
+  if (params.nodes.length > 0) {
+    for (let nodeId in allNodes) {
+      if (allNodes.hasOwnProperty(nodeId)) {
+        // console.log(allNodes[nodeId]);
+        updateArray.push(allNodes[nodeId]);
+      }
+    }
+    nodes.update(updateArray);
+  } else {
+    // console.log("Nothing was selected");
+    for (let nodeId in allNodes) {
+      if (allNodes.hasOwnProperty(nodeId)) {
+        // console.log(allNodes[nodeId]);
+        // allNodes[nodeId].color = {};
+        updateArray.push(allNodes[nodeId]);
+      }
+    }
+    nodes.update(updateArray);
+  }
+}
+
+function filterHighlight(params) {
+  allNodes = nodes.get({ returnType: "Object" });
+  // if something is selected:
+  if (params.nodes.length > 0) {
+    filterActive = true;
+    let selectedNodes = params.nodes;
+
+    // hiding all nodes and saving the label
+    for (let nodeId in allNodes) {
+      allNodes[nodeId].hidden = true;
+      if (allNodes[nodeId].savedLabel === undefined) {
+        allNodes[nodeId].savedLabel = allNodes[nodeId].label;
+        allNodes[nodeId].label = undefined;
+      }
+    }
+
+    for (let i=0; i < selectedNodes.length; i++) {
+      allNodes[selectedNodes[i]].hidden = false;
+      if (allNodes[selectedNodes[i]].savedLabel !== undefined) {
+        allNodes[selectedNodes[i]].label = allNodes[selectedNodes[i]].savedLabel;
+        allNodes[selectedNodes[i]].savedLabel = undefined;
+      }
+    }
+
+  } else if (filterActive === true) {
+    // reset all nodes
+    for (let nodeId in allNodes) {
+      allNodes[nodeId].hidden = false;
+      if (allNodes[nodeId].savedLabel !== undefined) {
+        allNodes[nodeId].label = allNodes[nodeId].savedLabel;
+        allNodes[nodeId].savedLabel = undefined;
+      }
+    }
+    filterActive = false;
+  }
+
+  // transform the object into an array
+  var updateArray = [];
+  if (params.nodes.length > 0) {
+    for (let nodeId in allNodes) {
+      if (allNodes.hasOwnProperty(nodeId)) {
+        updateArray.push(allNodes[nodeId]);
+      }
+    }
+    nodes.update(updateArray);
+  } else {
+    for (let nodeId in allNodes) {
+      if (allNodes.hasOwnProperty(nodeId)) {
+        updateArray.push(allNodes[nodeId]);
+      }
+    }
+    nodes.update(updateArray);
+  }
+}
+
+function selectNode(nodes) {
+  network.selectNodes(nodes);
+  neighbourhoodHighlight({ nodes: nodes });
+  return nodes;
+}
+
+function selectNodes(nodes) {
+  network.selectNodes(nodes);
+  filterHighlight({nodes: nodes});
+  return nodes;
+}
+
+function highlightFilter(filter) {
+  let selectedNodes = []
+  let selectedProp = filter['property']
+  if (filter['item'] === 'node') {
+    let allNodes = nodes.get({ returnType: "Object" });
+    for (let nodeId in allNodes) {
+      if (allNodes[nodeId][selectedProp] && filter['value'].includes((allNodes[nodeId][selectedProp]).toString())) {
+        selectedNodes.push(nodeId)
+      }
+    }
+  }
+  else if (filter['item'] === 'edge'){
+    let allEdges = edges.get({returnType: 'object'});
+    // check if the selected property exists for selected edge and select the nodes connected to the edge
+    for (let edge in allEdges) {
+      if (allEdges[edge][selectedProp] && filter['value'].includes((allEdges[edge][selectedProp]).toString())) {
+        selectedNodes.push(allEdges[edge]['from'])
+        selectedNodes.push(allEdges[edge]['to'])
+      }
+    }
+  }
+  selectNodes(selectedNodes)
+}</script>
+            <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/vis-network/9.1.2/dist/dist/vis-network.min.css" integrity="sha512-WgxfT5LWjfszlPHXRmBWHkV2eceiWTOBvrKCNbdgDYTHrT2AeLCGbF4sZlZw3UMN3WtL0tGUoIAKsu8mllg/XA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+            <script src="https://cdnjs.cloudflare.com/ajax/libs/vis-network/9.1.2/dist/vis-network.min.js" integrity="sha512-LnvoEWDFrqGHlHmDD2101OrLcbsfkrzoSpvtSQtxK3RMnRV0eOkhhBN2dXHKRrUU8p2DGRTk35n4O8nWSVe1mQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+            
+            
+            
+            
+            
+            
+
+        
+<center>
+<h1></h1>
+</center>
+
+<!-- <link rel="stylesheet" href="../node_modules/vis/dist/vis.min.css" type="text/css" />
+<script type="text/javascript" src="../node_modules/vis/dist/vis.js"> </script>-->
+        <link
+          href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta3/dist/css/bootstrap.min.css"
+          rel="stylesheet"
+          integrity="sha384-eOJMYsd53ii+scO/bJGFsiCZc+5NDVN2yr8+0RDqr0Ql0h+rP48ckxlpbzKgwra6"
+          crossorigin="anonymous"
+        />
+        <script
+          src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta3/dist/js/bootstrap.bundle.min.js"
+          integrity="sha384-JEW9xMcG8R+pH31jmWH6WWP0WintQrMb4s7ZOdauHnUtxwoG2vI5DkLtS3qm9Ekf"
+          crossorigin="anonymous"
+        ></script>
+
+
+        <center>
+          <h1></h1>
+        </center>
+        <style type="text/css">
+
+             #mynetwork {
+                 width: 100%;
+                 height: 500px;
+                 background-color: #0d1117;
+                 border: 1px solid lightgray;
+                 position: relative;
+                 float: left;
+             }
+
+             
+             #loadingBar {
+                 position:absolute;
+                 top:0px;
+                 left:0px;
+                 width: 100%;
+                 height: 500px;
+                 background-color:rgba(200,200,200,0.8);
+                 -webkit-transition: all 0.5s ease;
+                 -moz-transition: all 0.5s ease;
+                 -ms-transition: all 0.5s ease;
+                 -o-transition: all 0.5s ease;
+                 transition: all 0.5s ease;
+                 opacity:1;
+             }
+
+             #bar {
+                 position:absolute;
+                 top:0px;
+                 left:0px;
+                 width:20px;
+                 height:20px;
+                 margin:auto auto auto auto;
+                 border-radius:11px;
+                 border:2px solid rgba(30,30,30,0.05);
+                 background: rgb(0, 173, 246); /* Old browsers */
+                 box-shadow: 2px 0px 4px rgba(0,0,0,0.4);
+             }
+
+             #border {
+                 position:absolute;
+                 top:10px;
+                 left:10px;
+                 width:500px;
+                 height:23px;
+                 margin:auto auto auto auto;
+                 box-shadow: 0px 0px 4px rgba(0,0,0,0.2);
+                 border-radius:10px;
+             }
+
+             #text {
+                 position:absolute;
+                 top:8px;
+                 left:530px;
+                 width:30px;
+                 height:50px;
+                 margin:auto auto auto auto;
+                 font-size:22px;
+                 color: #000000;
+             }
+
+             div.outerBorder {
+                 position:relative;
+                 top:400px;
+                 width:600px;
+                 height:44px;
+                 margin:auto auto auto auto;
+                 border:8px solid rgba(0,0,0,0.1);
+                 background: rgb(252,252,252); /* Old browsers */
+                 background: -moz-linear-gradient(top,  rgba(252,252,252,1) 0%, rgba(237,237,237,1) 100%); /* FF3.6+ */
+                 background: -webkit-gradient(linear, left top, left bottom, color-stop(0%,rgba(252,252,252,1)), color-stop(100%,rgba(237,237,237,1))); /* Chrome,Safari4+ */
+                 background: -webkit-linear-gradient(top,  rgba(252,252,252,1) 0%,rgba(237,237,237,1) 100%); /* Chrome10+,Safari5.1+ */
+                 background: -o-linear-gradient(top,  rgba(252,252,252,1) 0%,rgba(237,237,237,1) 100%); /* Opera 11.10+ */
+                 background: -ms-linear-gradient(top,  rgba(252,252,252,1) 0%,rgba(237,237,237,1) 100%); /* IE10+ */
+                 background: linear-gradient(to bottom,  rgba(252,252,252,1) 0%,rgba(237,237,237,1) 100%); /* W3C */
+                 filter: progid:DXImageTransform.Microsoft.gradient( startColorstr='#fcfcfc', endColorstr='#ededed',GradientType=0 ); /* IE6-9 */
+                 border-radius:72px;
+                 box-shadow: 0px 0px 10px rgba(0,0,0,0.2);
+             }
+             
+
+             
+
+             
+        </style>
+    </head>
+
+
+    <body style="margin:0; background:transparent; overflow:hidden;">
+        <div class="card" style="width: 100%">
+            
+            
+            <div id="mynetwork" class="card-body"></div>
+        </div>
+
+        
+            <div id="loadingBar">
+              <div class="outerBorder">
+                <div id="text">0%</div>
+                <div id="border">
+                  <div id="bar"></div>
+                </div>
+              </div>
+            </div>
+        
+        
+
+        <script type="text/javascript">
+
+              // initialize global variables.
+              var edges;
+              var nodes;
+              var allNodes;
+              var allEdges;
+              var nodeColors;
+              var originalNodes;
+              var network;
+              var container;
+              var options, data;
+              var filter = {
+                  item : '',
+                  property : '',
+                  value : []
+              };
+
+              
+
+              
+
+              // This method is responsible for drawing the graph, returns the drawn network
+              function drawGraph() {
+                  var container = document.getElementById('mynetwork');
+
+                  
+
+                  // parsing and collecting nodes and edges from the python
+                  nodes = new vis.DataSet([{"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C002", "label": "Spicejet Ltd. Vs. Ranju Aery", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e UNKNOWN\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2020\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e [Cites 21, Cited by 11] National Consumer Disputes Redressal Air France vs O.P. Srivastava on 22 Mar..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C006", "label": "Interglobe Aviation Ltd vs The Registrar General", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e UNKNOWN\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2020\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e [Cites 0, Cited by 0] Supreme Court - Daily Orders Interglobe Aviation Ltd (Indigo) vs The Registrar..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C008", "label": "Sh Shailender Chopra vs Air India Ltd", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e UNKNOWN\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2020\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e [Cites 13, Cited by 0] Delhi High Court Sh Shailender Chopra vs Air India Ltd \u0026 Anr on 29 October, 2..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C010", "label": "Interglobe Aviation SLP Delhi High Court", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e UNKNOWN\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2020\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e [Cites 1, Cited by 0] Delhi High Court - Orders Interglobe Aviation Ltd vs Principal Commissioner Of..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C011", "label": "Indigo Airlines vs Kalpana Rani Debbarma", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e UNKNOWN\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2020\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e [Cites 23, Cited by 0] National Consumer Disputes Redressal Colonel (Retired) Manu Bhalla vs State B..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C012", "label": "Indian Airlines vs Femina Zai", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e UNKNOWN\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2020\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e [Cites 4, Cited by 1] National Consumer Disputes Redressal Indian Airlines vs Femina Zai on 28 May, ..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C013", "label": "Indigo Airline Consumer Complaint", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e UNKNOWN\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2020\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e [Cites 2, Cited by 1] State Consumer Disputes Redressal Commission Indigo Inter Globe Aviation Ltd. ..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C014", "label": "Indigo / Air India Refund Case", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e UNKNOWN\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2020\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e [Cites 4, Cited by 0] State Consumer Disputes Redressal Commission Indigo Registered Office. \u0026 Anr. ..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C015", "label": "Jet Airways India Limited NCDRC", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e UNKNOWN\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2020\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e [Cites 26, Cited by 0] State Consumer Disputes Redressal Commission Make My Trip India Private Limit..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C016", "label": "Lufthansa Airlines \u0026 Jet Airways", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e UNKNOWN\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2020\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e [Cites 3, Cited by 0] State Consumer Disputes Redressal Commission Mr. Murlidhar Belani vs Ares Trav..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C017", "label": "Jet Airways Refund Case", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e UNKNOWN\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2020\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e [Cites 8, Cited by 0] State Consumer Disputes Redressal Commission The Manager, Jet Airways (India) ..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C018", "label": "British Airways House of Lords 1", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e UNKNOWN\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2020\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e [Cites 35, Cited by 2] National Consumer Disputes Redressal U.S. Awasthy vs Gulf Air And Anr. on 30 ..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C019", "label": "British Airways House of Lords 2", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e UNKNOWN\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2020\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e [Cites 9, Cited by 0] National Consumer Disputes Redressal U.S. Awasthy vs Gulf Air And Anr. on 23 J..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C020", "label": "Jet Airways vs Sahara India", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e UNKNOWN\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2020\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e [Cites 36, Cited by 4] Bombay High Court Jet Airways (India) Limited. ...First vs Sahara Airlines Li..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C022", "label": "KAL Airways vs Spicejet", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e UNKNOWN\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2020\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e [Cites 9, Cited by 0] Delhi High Court - Orders Spicejet Limited vs Kal Airways Pvt Ltd \u0026 Ors on 19 ..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_ae5c48d5", "label": "C001", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e M/S Interglobe Aviation Ltd vs N.Satchidanand on 4 July, 2011\nEquivalent citations: 2011 AIR SCW 630..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_49d25ca9", "label": "C002", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e Air France vs O.P. Srivastava on 22 March, 2018\n          NATIONAL CONSUMER DISPUTES REDRESSAL COMMI..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_d1a59865", "label": "C003", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e Spicejet Ltd. vs Monil Modi on 14 October, 2024\n          NATIONAL CONSUMER DISPUTES REDRESSAL COMMI..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_6a2b3782", "label": "C004", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e Interglobe Aviation Limited vs Namreet Autoworks Llp on 4\nDecember, 2025\n                          $..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_8840ad4a", "label": "C005", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e Interglobe Aviation Limited vs Union Of India Ministry Of\nEnvironment, ... on 7 February, 2020\nBench..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_62a8b1c1", "label": "C006", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e Interglobe Aviation Ltd (Indigo) vs The Registrar General High\nCourt Of ... on 11 April, 2022\nAuthor..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_dc0640ce", "label": "C007", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e Spicejet Ltd vs Hyderabad - Customs on 20 January, 2025\n                                          (1..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_ac2ce166", "label": "C008", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e Sh Shailender Chopra vs Air India Ltd \u0026 Anr on 29 October, 2025\n                          $~\n       ..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_aa8b2568", "label": "C009", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e M/S Air Asia (India) Pvt. Ltd vs Amit Anand Trip Clues India Pvt\nLtd on 19 July, 2024\nRP/26/2024    ..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_06b2b904", "label": "C010", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e Interglobe Aviation Ltd vs Principal Commissioner Of Customs\nAcc ... on 22 May, 2025\nAuthor: Prathib..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_2ec1e43d", "label": "C011", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e Colonel (Retired) Manu Bhalla vs State Bank Of India (Code No. -\n1551) on 30 October, 2025\n IN THE N..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_d3887fba", "label": "C012", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e Indian Airlines vs Femina Zai on 28 May, 2007\nEquivalent citations: III(2007)CPJ284(NC), AIR 2007 (N..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_7a302b15", "label": "C020", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e Jet Airways (India) Limited. ...First vs Sahara Airlines Limited \u0026\nOrs. ... on 4 May, 2011\nAuthor: D..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_ab7221f9", "label": "C022", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e Spicejet Limited vs Kal Airways Pvt Ltd \u0026 Ors on 19 January,\n2026\nAuthor: Subramonium Prasad\nBench: ..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_d43a2fe3", "label": "C029", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e Bhartiya Kamgar Karmachari Mahasangh vs M/S. Jet Airways\nLtd. on 25 July, 2023\nAuthor: Sanjay Karol\n..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_63f79ebf", "label": "C035", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e V. Pichumani And Ors vs Air India Ltd And Anr on 25 August,\n2025\n2025:BHC-OS:14229-DB\n              ..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_8e304619", "label": "C038", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e State Of Rajasthan vs M/S Interglobe Aviation Ltd. on 22\nFebruary, 2016\nBench: Madan B. Lokur, N.V. ..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_7d9d0b57", "label": "C040", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e Jet Airways (I) Ltd. vs Ajit Kumar Sinha on 18 November, 2015\n         Daily Order       \n IN THE ST..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_d3465ffb", "label": "C042", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e Kingfisher Airlines Limited vs State Bank Of India on 29\nJanuary, 2014\nEquivalent citations: 2014 (3..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_cb69832c", "label": "C044", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e Kingfisher Airlines Limited vs Capt. Prithvi Malhotra on 20\nNovember, 2012\nAuthor: R.P. Sondurbaldot..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_c2d90634", "label": "C045", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e M/S Gobal Rent-A Car vs M/S. Kingfisher Airlines Ltd on 15\nDecember, 2015\n[C.R.P. 67]               ..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_b438a46b", "label": "C061", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e Interglobe Aviation Ltd., vs Rajan Mohanty on 27 August, 2012\n IN THE STATE COMMISSION:DELHI\n IN THE..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_9ba6c0c1", "label": "C071", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e Make My Trip India Pvt. Ltd. vs Damodar Shriniwas Prabhu on\n18 January, 2023\n BEFORE THE GOA STATE C..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_87a3afdc", "label": "C074", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e The Indian Stamps Act,1899\nLAW COMMISSION OF INDIA\nSIXTY- SEVENTH REPORT\nON\nTHE INDIAN STAMP ACT, 18..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_05700c21", "label": "C074", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e The Indian Stamps Act,1899\nLAW COMMISSION OF INDIA\nSIXTY- SEVENTH REPORT\nON\nTHE INDIAN STAMP ACT, 18..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_2ebf25b2", "label": "C077", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e Air Deccan vs Ajay Goel on 7 May, 2008\n IN THE STATE COMMISSION:DELHI\n  \n   \n   \n IN THE STATE COMMI..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_90d64e57", "label": "C082", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e M/S. Delhi International Airport ... vs Deputy Commissioner Of\nIncome Tax, ... on 19 April, 2018\n   ..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_48472bb9", "label": "C086", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e K.A. Nagamani vs Indian Airlines \u0026 Ors on 27 March, 2009\nEquivalent citations: AIR 2009 SUPREME COUR..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_4e92d9b0", "label": "C087", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e Indian Airlines Ltd. \u0026 Ors vs S. Gopalakrishnan on 12 December,\n2000\n           CASE NO.:\nAppeal (ci..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_c4689a96", "label": "C088", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e Cyrus Investments Pvt Ltd \u0026 Anr vs Tata Sons Ltd \u0026 Ors on 21\nSeptember, 2017\n           NATIONAL COM..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_49456c93", "label": "C089", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e Ramachandran Venkataramanan vs M/S Shapoorji Pallonji And\nCompany ... on 27 March, 2019\nEquivalent c..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_8600eb0e", "label": "C089", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e Ramachandran Venkataramanan vs M/S Shapoorji Pallonji And\nCompany ... on 27 March, 2019\nEquivalent c..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_e9ebc2e8", "label": "C090", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e Dr. Subrmanian Swamy vs Union Of India \u0026 Ors. on 13 March,\n2023\nAuthor: Satish Chandra Sharma\nBench:..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_e517a237", "label": "C090", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e Dr. Subrmanian Swamy vs Union Of India \u0026 Ors. on 13 March,\n2023\nAuthor: Satish Chandra Sharma\nBench:..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_a8288b00", "label": "C091", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e Tata Consultancy Services Limited vs Cyrus Investments Pvt\nLtd on 26 March, 2021\nEquivalent citation..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_c8e94927", "label": "C091", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e Tata Consultancy Services Limited vs Cyrus Investments Pvt\nLtd on 26 March, 2021\nEquivalent citation..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_17108be5", "label": "C092", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e Synertec Pty Ltd vs Union Of India \u0026 Anr on 3 November, 2025\nAuthor: Manmeet Pritam Singh Arora\nBenc..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_9ba7bb17", "label": "C092", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e Synertec Pty Ltd vs Union Of India \u0026 Anr on 3 November, 2025\nAuthor: Manmeet Pritam Singh Arora\nBenc..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_3d897085", "label": "C093", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e Air India Ltd. vs Tej Shoe Exporters P. Ltd. And Anr on 19\nSeptember, 2013\nAuthor: S.Ravindra Bhat\nB..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_b2669c5f", "label": "C093", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e Air India Ltd. vs Tej Shoe Exporters P. Ltd. And Anr on 19\nSeptember, 2013\nAuthor: S.Ravindra Bhat\nB..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_856984d1", "label": "C094", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e Chander Mohan Lall vs British Airways \u0026 Ors. on 6 November,\n2017\n         Daily Order       \n IN THE..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_0b1b017f", "label": "C094", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e Chander Mohan Lall vs British Airways \u0026 Ors. on 6 November,\n2017\n         Daily Order       \n IN THE..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_b91a11ae", "label": "C095", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e M/S Sharma Sawmill vs The State Of Bihar \u0026 Ors on 14\nNovember, 2011\nAuthor: Samarendra Pratap Singh\n..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_98fb2f77", "label": "C095", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e M/S Sharma Sawmill vs The State Of Bihar \u0026 Ors on 14\nNovember, 2011\nAuthor: Samarendra Pratap Singh\n..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_bba85587", "label": "C099", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e Sarju Prasad vs The State Of Bihar \u0026 Ors on 13 September, 2011\n                   IN THE HIGH COURT ..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_3798f239", "label": "C099", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e Sarju Prasad vs The State Of Bihar \u0026 Ors on 13 September, 2011\n                   IN THE HIGH COURT ..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_6fc27fad", "label": "C100", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e Vedas Opportunities Fund vs Eraaya Lifespaces Limited on 9\nJanuary, 2026\n            IN THE COURT OF..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_a81dbed4", "label": "C100", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e Vedas Opportunities Fund vs Eraaya Lifespaces Limited on 9\nJanuary, 2026\n            IN THE COURT OF..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_6d5b0c0f", "label": "C101", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e Samjubhai vs Ratnabhai on 30 June, 2010\nAuthor: Anant S. Dave\nBench: Anant S. Dave\n   Gujarat High C..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_ef6de4ba", "label": "C101", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e Samjubhai vs Ratnabhai on 30 June, 2010\nAuthor: Anant S. Dave\nBench: Anant S. Dave\n   Gujarat High C..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_2ce55751", "label": "C102", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e Nazir Hossain vs Sahi Ram (2019) 10 Scc 649 on 12 February,\n2026\nAuthor: T. Amarnath Goud\nBench: T. ..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_73497da7", "label": "C102", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e Nazir Hossain vs Sahi Ram (2019) 10 Scc 649 on 12 February,\n2026\nAuthor: T. Amarnath Goud\nBench: T. ..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_b6e6f5e5", "label": "C107", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e M/S.Riya Travels And Tours India Pvt. ... vs Smt.Gojja Susheela\non 7 December, 2023\n                ..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_9290f795", "label": "C107", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e M/S.Riya Travels And Tours India Pvt. ... vs Smt.Gojja Susheela\non 7 December, 2023\n                ..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_c7168a19", "label": "C109", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e M/S.Indian Oil Corporation Ltd vs Nepc Airlines on 14\nDecember, 2018\nAuthor: M.Dhandapani\nBench: M.D..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C_5bc8b1ca", "label": "C109", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e Unknown Court\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2024\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e M/S.Indian Oil Corporation Ltd vs Nepc Airlines on 14\nDecember, 2018\nAuthor: M.Dhandapani\nBench: M.D..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C024", "label": "Air India Supreme Court Policy Review", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e UNKNOWN\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2020\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e [Cites 36, Cited by 12] Bombay High Court Air India Aircraft Engineers\u0027 ... vs Air India Ltd on 2 Ap..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C027", "label": "Spicejet Ltd. vs Mr. Anurag Vivek Joshi", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e UNKNOWN\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2020\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e [Cites 16, Cited by 0] Delhi District Court Spicejet Ltd vs Anurag Vivek Joshi Etc on 22 September, ..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C028", "label": "Spicejet Ltd Cheque Bounce Case", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e UNKNOWN\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2020\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e [Cites 17, Cited by 0] Delhi District Court Spicejet Ltd vs Rohit Shamra on 14 October, 2025 IN THE ..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C032", "label": "Go Air vs Aircraft Lessors", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e UNKNOWN\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2020\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e [Cites 93, Cited by 0] Delhi High Court Acg Aircraft Leasing Ireland Limited vs Union Of India \u0026 Ors..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C033", "label": "Sanjay Pandurang Kalate Vs. Vistara ITCL", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e UNKNOWN\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2020\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e [Cites 18, Cited by 0] National Company Law Appellate Tribunal Directorate Of Enforcement vs Anil Ku..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C034", "label": "Vistara NCLAT limitation case", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e UNKNOWN\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2020\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e [Cites 0, Cited by 0] National Company Law Appellate Tribunal Rajan Rawat Resolution Professional ....."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C035", "label": "Air India Limited writ petition", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e UNKNOWN\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2020\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e [Cites 46, Cited by 0] Bombay High Court V. Pichumani And Ors vs Air India Ltd And Anr on 25 August,..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C037", "label": "Interglobe Aviation Ltd writ", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e UNKNOWN\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2020\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e [Cites 28, Cited by 0] Rajasthan High Court - Jaipur M/S Interglobe Aviation Ltd vs State Of Raj \u0026 O..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C042", "label": "Kingfisher Airlines Limited vs State Bank Of India", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e UNKNOWN\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2020\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e [Cites 27, Cited by 0] Karnataka High Court Kingfisher Airlines Limited vs State Bank Of India on 29..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C047", "label": "Pawan Hans Helicopter Ltd. Vs. Capt. Aruna Dukhande \u0026 M/s. Go Airlines Pvt. Ltd.", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e UNKNOWN\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2020\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e [Cites 9, Cited by 0] Delhi District Court Additional District Judge At South ... vs ) Capt. Aruna S..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C049", "label": "TATA SIA Airlines civil case", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e UNKNOWN\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2020\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e [Cites 0, Cited by 0] Bombay High Court Tata Sia Airlines Limited vs Girish Basrimalani Trading As ...."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C050", "label": "Frankfinn Aviation Services Private vs Tata Sia Airlines Ltd", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e UNKNOWN\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2020\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e [Cites 2, Cited by 0] Delhi High Court - Orders Frankfinn Aviation Services Private ... vs Tata Sia ..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C052", "label": "Air India gratuity case", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e UNKNOWN\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2020\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e [Cites 13, Cited by 0] Bombay High Court Air India Ltd vs Dharman K. Patil on 23 November, 2021 Auth..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C054", "label": "SPICEJET LIMITED suit", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e UNKNOWN\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2020\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e [Cites 15, Cited by 0] Delhi High Court Twc Aviation Capital Limited vs Spicejet Limited on 5 April,..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C055", "label": "Sh. S.V.S Verma vs Spicejet Ltd", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e UNKNOWN\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2020\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e [Cites 8, Cited by 0] Delhi District Court Sh. S.V.S Verma vs Spicejet Ltd on 25 February, 2023 IN T..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C064", "label": "Spicejet Ltd. vs Sanyam Aggarwal", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e UNKNOWN\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2020\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e [Cites 39, Cited by 0] State Consumer Disputes Redressal Commission Spicejet Ltd. vs Sanyam Aggarwal..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C066", "label": "Air India Consumer Complaint", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e UNKNOWN\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2020\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e [Cites 3, Cited by 0] State Consumer Disputes Redressal Commission Air India vs Ranjot Singh on 23 A..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C068", "label": "M/s Emirates v. Dr. Rakesh Chopra", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e UNKNOWN\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2020\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e "}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C069", "label": "Air India Consumer Appeal", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e UNKNOWN\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2020\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e [Cites 12, Cited by 0] State Consumer Disputes Redressal Commission Air India Airlines Ltd. vs Babu ..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C074", "label": "Go Air Consumer judgment", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e UNKNOWN\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2020\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e [Cites 453, Cited by 0] Law Commission Report The Indian Stamps Act,1899 LAW COMMISSION OF INDIA SIX..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C077", "label": "Air Deccan vs Ajay Goel", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e UNKNOWN\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2020\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e [Cites 4, Cited by 0] State Consumer Disputes Redressal Commission Air Deccan vs Ajay Goel on 7 May,..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C078", "label": "Vistara consumer dispute", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e UNKNOWN\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2020\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e [Cites 2, Cited by 0] State Consumer Disputes Redressal Commission Responsible Person, Vistara Airli..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C079", "label": "Abc vs Internal Complaints Committee And Ors (Akasa Air)", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e UNKNOWN\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2020\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e [Cites 15, Cited by 0] Bombay High Court Abc vs Internal Complaints Committee And Ors on 3 November,..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C082", "label": "Alliance Air / Indian Airlines ITAT case", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e UNKNOWN\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2020\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e [Cites 52, Cited by 3] Income Tax Appellate Tribunal - Bangalore M/S. Delhi International Airport ....."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C088", "label": "AirAsia (India) Limited case", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e UNKNOWN\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2020\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e [Cites 97, Cited by 5] National Company Law Appellate Tribunal Cyrus Investments Pvt Ltd \u0026 Anr vs Ta..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C089", "label": "Director of Air Asia India Ltd. defamation case", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e UNKNOWN\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2020\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e [Cites 47, Cited by 1] Bombay High Court Ramachandran Venkataramanan vs M/S Shapoorji Pallonji And C..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C094", "label": "Dev Raj Sharma vs. KLM North West Airlines", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e UNKNOWN\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2020\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e [Cites 13, Cited by 0] State Consumer Disputes Redressal Commission Chander Mohan Lall vs British Ai..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C097", "label": "C Prasad Bhat vs. Britsh Airways", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e UNKNOWN\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2020\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e [Cites 6, Cited by 4] Rajasthan High Court - Jodhpur (Salman Khan vs . State Of Rajasthan) on 28 Jan..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C099", "label": "Japan Airlines International Co.Ltd. vs N.R.Ahuja \u0026 Ors.", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e UNKNOWN\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2020\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e [Cites 0, Cited by 0] Patna High Court - Orders Sarju Prasad vs The State Of Bihar \u0026 Ors on 13 Septe..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C100", "label": "Vistara Itel (India) Ltd. vs. Lalit Kumar Jain \u0026 Ors.", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e UNKNOWN\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2020\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e [Cites 21, Cited by 0] Delhi District Court Vedas Opportunities Fund vs Eraaya Lifespaces Limited on..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C102", "label": "Akasa Air Flight QP1323 Contraband Dispute", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e UNKNOWN\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2020\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e [Cites 30, Cited by 0] Tripura High Court Nazir Hossain vs Sahi Ram (2019) 10 Scc 649 on 12 February..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C106", "label": "Turbo Megha Airways Private Limited vs Assistant Commissioner", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e UNKNOWN\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2020\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e [Cites 107, Cited by 0] Telangana High Court M/S. Turbo Megha Airways Private ... vs Deputy Commissi..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C108", "label": "Tripartite Agreement NEPC India Limited and Skyline NEPC", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e UNKNOWN\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2020\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e [Cites 12, Cited by 12] Madras High Court Indian Oil Corporation Ltd. vs Nepc India Ltd. on 25 Octob..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C109", "label": "NEPC Airlines Dispute Case", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e UNKNOWN\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2020\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e [Cites 6, Cited by 0] Madras High Court M/S.Indian Oil Corporation Ltd vs Nepc Airlines on 14 Decemb..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C111", "label": "Big Charter Private Limited v. Ezen Aviation Pty. Ltd.", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e UNKNOWN\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2020\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e [Cites 48, Cited by 1] Delhi High Court Shanghai Electric Group Co Ltd vs Reliance Infrastructure Lt..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C112", "label": "East West Airlines Operational Dispute", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e UNKNOWN\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2020\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e [Cites 16, Cited by 0] Karnataka High Court K.G. Devraj And Ors. vs Union Of India (Uoi) By Its Secr..."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C113", "label": "East West Airlines Customs and Import Bill Dispute", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e UNKNOWN\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2020\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e [Cites 6, Cited by 0] Madras High Court Indian Bank vs Mr.M.Ramaswami on 25 January, 2019 Author: P...."}, {"color": "#97c2fc", "font": {"color": "#e2e8f0"}, "id": "C114", "label": "Modiluft Scheme for Compromise Proceedings", "shape": "dot", "title": "\u003cb\u003eJurisdiction:\u003c/b\u003e UNKNOWN\u003cbr\u003e\u003cb\u003eYear:\u003c/b\u003e 2020\u003cbr\u003e\u003cbr\u003e\u003cb\u003eSummary:\u003c/b\u003e [Cites 12, Cited by 0] Delhi High Court Macho Foods Private Ltd. vs Modiluft Ltd. And Ors. on 28 Jan..."}]);
+                  edges = new vis.DataSet([{"arrows": "to", "from": "C010", "to": "C006"}, {"arrows": "to", "from": "C_ac2ce166", "to": "C008"}, {"arrows": "to", "from": "C_06b2b904", "to": "C006"}, {"arrows": "to", "from": "C_2ec1e43d", "to": "C011"}, {"arrows": "to", "from": "C_d3887fba", "to": "C012"}, {"arrows": "to", "from": "C_7a302b15", "to": "C020"}, {"arrows": "to", "from": "C064", "to": "C042"}, {"arrows": "to", "from": "C074", "to": "C042"}, {"arrows": "to", "from": "C088", "to": "C042"}, {"arrows": "to", "from": "C102", "to": "C042"}, {"arrows": "to", "from": "C106", "to": "C042"}, {"arrows": "to", "from": "C112", "to": "C042"}, {"arrows": "to", "from": "C002", "to": "C012"}, {"arrows": "to", "from": "C002", "to": "C097"}, {"arrows": "to", "from": "C002", "to": "C042"}, {"arrows": "to", "from": "C002", "to": "C006"}, {"arrows": "to", "from": "C002", "to": "C094"}, {"arrows": "to", "from": "C008", "to": "C042"}, {"arrows": "to", "from": "C011", "to": "C042"}, {"arrows": "to", "from": "C011", "to": "C094"}, {"arrows": "to", "from": "C012", "to": "C008"}, {"arrows": "to", "from": "C012", "to": "C079"}, {"arrows": "to", "from": "C014", "to": "C008"}, {"arrows": "to", "from": "C015", "to": "C042"}, {"arrows": "to", "from": "C016", "to": "C012"}, {"arrows": "to", "from": "C016", "to": "C042"}, {"arrows": "to", "from": "C017", "to": "C020"}, {"arrows": "to", "from": "C018", "to": "C079"}, {"arrows": "to", "from": "C018", "to": "C042"}, {"arrows": "to", "from": "C019", "to": "C079"}, {"arrows": "to", "from": "C020", "to": "C042"}, {"arrows": "to", "from": "C_ae5c48d5", "to": "C006"}, {"arrows": "to", "from": "C_ae5c48d5", "to": "C094"}, {"arrows": "to", "from": "C_ae5c48d5", "to": "C100"}, {"arrows": "to", "from": "C_49d25ca9", "to": "C012"}, {"arrows": "to", "from": "C_49d25ca9", "to": "C097"}, {"arrows": "to", "from": "C_49d25ca9", "to": "C042"}, {"arrows": "to", "from": "C_49d25ca9", "to": "C006"}, {"arrows": "to", "from": "C_49d25ca9", "to": "C094"}, {"arrows": "to", "from": "C_49d25ca9", "to": "C002"}, {"arrows": "to", "from": "C_d1a59865", "to": "C011"}, {"arrows": "to", "from": "C_d1a59865", "to": "C008"}, {"arrows": "to", "from": "C_d1a59865", "to": "C042"}, {"arrows": "to", "from": "C_6a2b3782", "to": "C006"}, {"arrows": "to", "from": "C_8840ad4a", "to": "C006"}, {"arrows": "to", "from": "C_dc0640ce", "to": "C042"}, {"arrows": "to", "from": "C_ac2ce166", "to": "C042"}, {"arrows": "to", "from": "C_aa8b2568", "to": "C079"}, {"arrows": "to", "from": "C_2ec1e43d", "to": "C042"}, {"arrows": "to", "from": "C_2ec1e43d", "to": "C094"}, {"arrows": "to", "from": "C_d3887fba", "to": "C008"}, {"arrows": "to", "from": "C_d3887fba", "to": "C079"}, {"arrows": "to", "from": "C_7a302b15", "to": "C042"}, {"arrows": "to", "from": "C_ab7221f9", "to": "C022"}, {"arrows": "to", "from": "C_d43a2fe3", "to": "C020"}, {"arrows": "to", "from": "C_63f79ebf", "to": "C042"}, {"arrows": "to", "from": "C_63f79ebf", "to": "C008"}, {"arrows": "to", "from": "C_63f79ebf", "to": "C079"}, {"arrows": "to", "from": "C_8e304619", "to": "C006"}, {"arrows": "to", "from": "C_7d9d0b57", "to": "C068"}, {"arrows": "to", "from": "C_d3465ffb", "to": "C042"}, {"arrows": "to", "from": "C_cb69832c", "to": "C042"}, {"arrows": "to", "from": "C_cb69832c", "to": "C079"}, {"arrows": "to", "from": "C_c2d90634", "to": "C042"}, {"arrows": "to", "from": "C_b438a46b", "to": "C006"}, {"arrows": "to", "from": "C_87a3afdc", "to": "C042"}, {"arrows": "to", "from": "C_87a3afdc", "to": "C099"}, {"arrows": "to", "from": "C_05700c21", "to": "C042"}, {"arrows": "to", "from": "C_05700c21", "to": "C099"}, {"arrows": "to", "from": "C_2ebf25b2", "to": "C077"}, {"arrows": "to", "from": "C_90d64e57", "to": "C020"}, {"arrows": "to", "from": "C_90d64e57", "to": "C008"}, {"arrows": "to", "from": "C_48472bb9", "to": "C012"}, {"arrows": "to", "from": "C_48472bb9", "to": "C042"}, {"arrows": "to", "from": "C_4e92d9b0", "to": "C042"}, {"arrows": "to", "from": "C_c4689a96", "to": "C042"}, {"arrows": "to", "from": "C_c4689a96", "to": "C079"}, {"arrows": "to", "from": "C_49456c93", "to": "C042"}, {"arrows": "to", "from": "C_8600eb0e", "to": "C042"}, {"arrows": "to", "from": "C_e9ebc2e8", "to": "C042"}, {"arrows": "to", "from": "C_e517a237", "to": "C042"}, {"arrows": "to", "from": "C_a8288b00", "to": "C042"}, {"arrows": "to", "from": "C_c8e94927", "to": "C042"}, {"arrows": "to", "from": "C_17108be5", "to": "C042"}, {"arrows": "to", "from": "C_9ba7bb17", "to": "C042"}, {"arrows": "to", "from": "C_3d897085", "to": "C008"}, {"arrows": "to", "from": "C_3d897085", "to": "C094"}, {"arrows": "to", "from": "C_3d897085", "to": "C042"}, {"arrows": "to", "from": "C_b2669c5f", "to": "C008"}, {"arrows": "to", "from": "C_b2669c5f", "to": "C094"}, {"arrows": "to", "from": "C_b2669c5f", "to": "C042"}, {"arrows": "to", "from": "C_856984d1", "to": "C077"}, {"arrows": "to", "from": "C_856984d1", "to": "C094"}, {"arrows": "to", "from": "C_856984d1", "to": "C068"}, {"arrows": "to", "from": "C_856984d1", "to": "C008"}, {"arrows": "to", "from": "C_0b1b017f", "to": "C077"}, {"arrows": "to", "from": "C_0b1b017f", "to": "C094"}, {"arrows": "to", "from": "C_0b1b017f", "to": "C068"}, {"arrows": "to", "from": "C_0b1b017f", "to": "C008"}, {"arrows": "to", "from": "C_b91a11ae", "to": "C042"}, {"arrows": "to", "from": "C_98fb2f77", "to": "C042"}, {"arrows": "to", "from": "C_bba85587", "to": "C042"}, {"arrows": "to", "from": "C_3798f239", "to": "C042"}, {"arrows": "to", "from": "C_2ce55751", "to": "C042"}, {"arrows": "to", "from": "C_73497da7", "to": "C042"}, {"arrows": "to", "from": "C024", "to": "C042"}, {"arrows": "to", "from": "C024", "to": "C012"}, {"arrows": "to", "from": "C024", "to": "C079"}, {"arrows": "to", "from": "C027", "to": "C047"}, {"arrows": "to", "from": "C027", "to": "C042"}, {"arrows": "to", "from": "C027", "to": "C008"}, {"arrows": "to", "from": "C028", "to": "C047"}, {"arrows": "to", "from": "C028", "to": "C042"}, {"arrows": "to", "from": "C032", "to": "C042"}, {"arrows": "to", "from": "C032", "to": "C079"}, {"arrows": "to", "from": "C032", "to": "C100"}, {"arrows": "to", "from": "C032", "to": "C047"}, {"arrows": "to", "from": "C032", "to": "C106"}, {"arrows": "to", "from": "C035", "to": "C042"}, {"arrows": "to", "from": "C035", "to": "C008"}, {"arrows": "to", "from": "C035", "to": "C079"}, {"arrows": "to", "from": "C037", "to": "C006"}, {"arrows": "to", "from": "C037", "to": "C042"}, {"arrows": "to", "from": "C037", "to": "C079"}, {"arrows": "to", "from": "C049", "to": "C050"}, {"arrows": "to", "from": "C052", "to": "C042"}, {"arrows": "to", "from": "C052", "to": "C008"}, {"arrows": "to", "from": "C064", "to": "C008"}, {"arrows": "to", "from": "C064", "to": "C002"}, {"arrows": "to", "from": "C066", "to": "C008"}, {"arrows": "to", "from": "C069", "to": "C042"}, {"arrows": "to", "from": "C069", "to": "C008"}, {"arrows": "to", "from": "C074", "to": "C099"}, {"arrows": "to", "from": "C079", "to": "C042"}, {"arrows": "to", "from": "C082", "to": "C020"}, {"arrows": "to", "from": "C082", "to": "C008"}, {"arrows": "to", "from": "C088", "to": "C079"}]);
+
+                  nodeColors = {};
+                  allNodes = nodes.get({ returnType: "Object" });
+                  for (nodeId in allNodes) {
+                    nodeColors[nodeId] = allNodes[nodeId].color;
+                  }
+                  allEdges = edges.get({ returnType: "Object" });
+                  // adding nodes and edges to the graph
+                  data = {nodes: nodes, edges: edges};
+
+                  var options = {"interaction": {"hover": true, "hoverConnectedEdges": true, "selectConnectedEdges": true, "tooltipDelay": 100}, "nodes": {"shape": "dot", "size": 18, "color": {"background": "#ff4757", "border": "#2e3440", "highlight": {"background": "#4ade80", "border": "#ffffff"}, "hover": {"background": "#ff6b81", "border": "#ffffff"}}, "font": {"color": "#a5d6ff", "size": 14, "face": "Inter"}, "borderWidth": 2, "borderWidthSelected": 4}, "edges": {"color": {"color": "#23314a", "highlight": "#4ade80", "hover": "#ff4757", "opacity": 0.6}, "width": 1.5, "hoverWidth": 2.5, "selectionWidth": 3, "smooth": {"type": "continuous", "forceDirection": "none"}}, "physics": {"barnesHut": {"springConstant": 0.04}}};
+
+                  
+
+
+                  
+
+                  network = new vis.Network(container, data, options);
+
+                  
+
+                  
+
+                  
+
+
+                  
+                      network.on("stabilizationProgress", function(params) {
+                          document.getElementById('loadingBar').removeAttribute("style");
+                          var maxWidth = 496;
+                          var minWidth = 20;
+                          var widthFactor = params.iterations/params.total;
+                          var width = Math.max(minWidth,maxWidth * widthFactor);
+                          document.getElementById('bar').style.width = width + 'px';
+                          document.getElementById('text').innerHTML = Math.round(widthFactor*100) + '%';
+                      });
+                      network.once("stabilizationIterationsDone", function() {
+                          document.getElementById('text').innerHTML = '100%';
+                          document.getElementById('bar').style.width = '496px';
+                          document.getElementById('loadingBar').style.opacity = 0;
+                          // really clean the dom element
+                          setTimeout(function () {document.getElementById('loadingBar').style.display = 'none';}, 500);
+                      });
+                  
+
+                  return network;
+
+              }
+              drawGraph();
+        </script>
+    </body>
+</html>
+        <script>
+          function sendMessageToStreamlitClient(type, data) {
+              window.parent.postMessage({
+                  isStreamlitMessage: true,
+                  type: type,
+                  ...data
+              }, "*");
+          }
+          sendMessageToStreamlitClient("streamlit:setComponentReady", {apiVersion: 1});
+          sendMessageToStreamlitClient("streamlit:setFrameHeight", {height: 520});
+          
+          window.addEventListener('load', function() {
+              setTimeout(function() {
+                  if (typeof network !== 'undefined') {
+                      network.on("click", function (params) {
+                          if (params.nodes.length > 0) {
+                              sendMessageToStreamlitClient("streamlit:setComponentValue", {value: params.nodes[0]});
+                          }
+                      });
+                  }
+              }, 500);
+          });
+        </script>
+        

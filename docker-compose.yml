@@ -1,0 +1,29 @@
+version: '3.8'
+
+services:
+  backend:
+    build: .
+    command: uvicorn api_server:app --host 0.0.0.0 --port 8000 --reload
+    volumes:
+      - .:/app
+      - chroma_data:/app/data/chroma_kg
+    ports:
+      - "8000:8000"
+    environment:
+      - PYTHONUNBUFFERED=1
+
+  frontend:
+    build: .
+    command: python -m streamlit run app.py --server.port 8501 --server.address 0.0.0.0
+    volumes:
+      - .:/app
+    ports:
+      - "8501:8501"
+    depends_on:
+      - backend
+    environment:
+      - PYTHONUNBUFFERED=1
+      - API_URL=http://backend:8000
+
+volumes:
+  chroma_data:
