@@ -15,8 +15,10 @@ class CaseRecord:
         self.text = text if text else holding
         self.filename = filename
 
+DATA_DIR = os.getenv("DATA_DIR", "D:\\context aware legal ai\\data")
+
 class LegalKnowledgeGraph:
-    def __init__(self, persist_directory: str = "D:\\context aware legal ai\\data\\chroma_kg"):
+    def __init__(self, persist_directory: str = os.path.join(DATA_DIR, "chroma_kg")):
         os.makedirs(persist_directory, exist_ok=True)
         self.client = chromadb.PersistentClient(path=persist_directory)
         self.collection = self.client.get_or_create_collection(

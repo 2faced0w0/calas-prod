@@ -2,7 +2,8 @@ import os
 import csv
 import logging
 
-INDEX_PATH = r"D:\context aware legal ai\data\kg_index.csv"
+DATA_DIR = os.getenv("DATA_DIR", "D:\\context aware legal ai\\data")
+INDEX_PATH = os.path.join(DATA_DIR, "kg_index.csv")
 
 def load_index():
     index = {}

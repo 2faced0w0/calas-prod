@@ -6,17 +6,22 @@ services:
     command: uvicorn api_server:app --host 0.0.0.0 --port 8000 --reload
     volumes:
       - .:/app
-      - chroma_data:/app/data/chroma_kg
+      - ../data:/data
     ports:
       - "8000:8000"
     environment:
       - PYTHONUNBUFFERED=1
+      - DATA_DIR=/data
+      - OLLAMA_URL=http://host.docker.internal:11434
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
 
   frontend:
     build: .
     command: python -m streamlit run app.py --server.port 8501 --server.address 0.0.0.0
     volumes:
       - .:/app
+      - ../data:/data
     ports:
       - "8501:8501"
     depends_on:
@@ -24,6 +29,7 @@ services:
     environment:
       - PYTHONUNBUFFERED=1
       - API_URL=http://backend:8000
-
-volumes:
-  chroma_data:
+      - DATA_DIR=/data
+      - OLLAMA_URL=http://host.docker.internal:11434
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

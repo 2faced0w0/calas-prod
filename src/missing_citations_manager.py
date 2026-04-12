@@ -2,7 +2,8 @@ import os
 import json
 import logging
 
-MISSING_PATH = r"D:\context aware legal ai\data\missing_citations.json"
+DATA_DIR = os.getenv("DATA_DIR", "D:\\context aware legal ai\\data")
+MISSING_PATH = os.path.join(DATA_DIR, "missing_citations.json")
 
 def load_missing() -> dict:
     if not os.path.exists(MISSING_PATH):

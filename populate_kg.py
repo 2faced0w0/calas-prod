@@ -16,7 +16,9 @@ while True:
     except OverflowError:
         max_int = int(max_int / 10)
 
-def populate_from_directory(data_dir="D:\\context aware legal ai\\data", kg_instance=None):
+DATA_DIR_DEFAULT = os.getenv("DATA_DIR", "D:\\context aware legal ai\\data")
+
+def populate_from_directory(data_dir=DATA_DIR_DEFAULT, kg_instance=None):
     kg = kg_instance or LegalKnowledgeGraph()
     verifier = CitationVerifier(kg)
     

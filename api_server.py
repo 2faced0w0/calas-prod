@@ -16,14 +16,14 @@ from src.index_manager import add_to_index, remove_from_index
 from src.missing_citations_manager import update_missing_for_case, resolve_new_case, remove_case_from_missing, load_missing
 
 
-logging.basicConfig(level=logging.INFO)
+DATA_DIR = os.getenv("DATA_DIR", "D:\\context aware legal ai\\data")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     from populate_kg import populate_from_directory
     try:
-        logging.info("Populating KG from D:\\context aware legal ai\\data...")
-        populate_from_directory("D:\\context aware legal ai\\data", kg_instance=kg)
+        logging.info(f"Populating KG from {DATA_DIR}...")
+        populate_from_directory(DATA_DIR, kg_instance=kg)
     except Exception as e:
         logging.warning(f"Startup warning: {e}")
     yield
@@ -144,9 +144,9 @@ async def upload_case_pdf(
     try:
         content = await file.read()
         import os
-        pdf_dir = "D:\\context aware legal ai\\data\\case_pdfs"
+        pdf_dir = os.path.join(DATA_DIR, "case_pdfs")
         if not os.path.exists(pdf_dir): os.makedirs(pdf_dir)
-        with open(f"{pdf_dir}\\{case_name}.pdf", "wb") as f_out:
+        with open(os.path.join(pdf_dir, f"{case_name}.pdf"), "wb") as f_out:
             f_out.write(content)
             
         reader = PdfReader(io.BytesIO(content))
@@ -348,7 +348,16 @@ def get_graph_data():
         
         # Tooltip with Case Name and ID only! Label empty to hide it from layout
         title_text = f"Case: {cname}\nID: {cid}"
-        nodes.append({"id": cid, "label": " ", "title": title_text, "case_name": cname})
+        nodes.append({
+            "id": cid, 
+            "label": " ", 
+            "title": title_text, 
+            "case_name": cname, 
+            "filename": c.get("filename"),
+            "court": c.get("court"),
+            "year": c.get("year"),
+            "holding": c.get("holding")
+        })
         
     edges = []
     
@@ -368,3 +377,21 @@ def get_graph_data():
 def get_missing_citations(case_id: str):
     miss_map = load_missing()
     return {"missing_citations": miss_map.get(case_id, [])}
+
+@app.get("/kg/stats")
+def get_kg_stats():
+    try:
+        results = kg.edges_collection.get()
+        present = len(results.get("ids", [])) if results else 0
+    except:
+        present = 0
+        
+    try:
+        miss_map = load_missing()
+        missing = sum(len(v) for v in miss_map.values())
+    except:
+        missing = 0
+        
+    tot = present + missing
+    pct = int((present / tot) * 100) if tot > 0 else (100 if present > 0 else 0)
+    return {"present_citations": present, "missing_citations": missing, "saturation": pct}
